@@ -65,6 +65,39 @@ def clean_text(value):
     return value.strip()
 
 
+def mask_proxy_url(proxy_url):
+    """Hide proxy username/password in logs."""
+    if not proxy_url:
+        return ""
+
+    return re.sub(r"(://)([^:@/]+):([^@/]+)@", r"\1***:***@", proxy_url)
+
+
+def get_proxy_server():
+    """
+    Read optional proxy from environment variable.
+
+    GitHub secret name: PROXY_SERVER
+    Accepted examples:
+      http://123.45.67.89:8080
+      https://123.45.67.89:8080
+      socks5://123.45.67.89:1080
+      123.45.67.89:8080  -> auto-converted to http://123.45.67.89:8080
+
+    For username/password proxies, prefer IP whitelist from your proxy provider.
+    Chrome may not reliably accept username/password directly in --proxy-server.
+    """
+    proxy_server = os.environ.get("PROXY_SERVER", "").strip()
+
+    if not proxy_server:
+        return ""
+
+    if "://" not in proxy_server:
+        proxy_server = "http://" + proxy_server
+
+    return proxy_server
+
+
 def read_inputs(file_path):
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"Input text file not found: {file_path}")
@@ -202,6 +235,16 @@ def open_site():
     options.add_argument("--log-level=3")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
+
+    # Optional proxy support.
+    # Set environment variable PROXY_SERVER to use a proxy.
+    # Example: http://123.45.67.89:8080
+    proxy_server = get_proxy_server()
+    if proxy_server:
+        options.add_argument(f"--proxy-server={proxy_server}")
+        print(f"Using proxy: {mask_proxy_url(proxy_server)}")
+    else:
+        print("No proxy configured. Running without proxy.")
 
     driver = webdriver.Chrome(options=options)
     driver.get(URL)

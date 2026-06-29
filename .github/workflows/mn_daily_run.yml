@@ -32,6 +32,11 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run MN Schedule Tool
+        env:
+          # Optional. Add this in GitHub Secrets only if you want proxy.
+          # Repo > Settings > Secrets and variables > Actions > New repository secret
+          # Secret name: PROXY_SERVER
+          PROXY_SERVER: ${{ secrets.PROXY_SERVER }}
         run: python MN_Schedule_Tool.py
 
       - name: Upload output Excel
