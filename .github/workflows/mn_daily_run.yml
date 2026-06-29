@@ -12,7 +12,9 @@ jobs:
   run-mn-tool:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-
+env:
+      PROXY_SERVER: ${{ secrets.PROXY_SERVER }}
+      
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
